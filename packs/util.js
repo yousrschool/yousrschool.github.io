@@ -38,13 +38,16 @@ export const nums = (arr) => arr.map(num);
 const ONES = ["صِفْر", "وَاحِد", "اثْنَان", "ثَلَاثَة", "أَرْبَعَة", "خَمْسَة", "سِتَّة", "سَبْعَة", "ثَمَانِيَة", "تِسْعَة", "عَشَرَة"];
 const TEENS = { 11: "أَحَدَ عَشَر", 12: "اثْنَا عَشَر", 13: "ثَلَاثَةَ عَشَر", 14: "أَرْبَعَةَ عَشَر", 15: "خَمْسَةَ عَشَر", 16: "سِتَّةَ عَشَر", 17: "سَبْعَةَ عَشَر", 18: "ثَمَانِيَةَ عَشَر", 19: "تِسْعَةَ عَشَر" };
 const TENS = ["", "", "عِشْرُون", "ثَلَاثُون", "أَرْبَعُون", "خَمْسُون", "سِتُّون", "سَبْعُون", "ثَمَانُون", "تِسْعُون"];
-/** Number name, fully vocalised, 0–100. */
+const ONES_C = ["", "وَاحِدٌ", "اثْنَانِ", "ثَلَاثَةٌ", "أَرْبَعَةٌ", "خَمْسَةٌ", "سِتَّةٌ", "سَبْعَةٌ", "ثَمَانِيَةٌ", "تِسْعَةٌ"]; // inside a longer number: full ending
+const HUND = ["", "مِئَة", "مِئَتَان", "ثَلَاثُمِئَة", "أَرْبَعُمِئَة", "خَمْسُمِئَة", "سِتُّمِئَة", "سَبْعُمِئَة", "ثَمَانِيمِئَة", "تِسْعُمِئَة"];
+/** Number name, fully vocalised, 0–999; the last word has its pausal form. */
 export function nword(n) {
+  if (n > 100) { const h = Math.floor(n / 100), r = n % 100; return r ? `${h === 2 ? "مِئَتَانِ" : h === 1 ? "مِئَةٌ" : HUND[h] + "ٍ"} وَ${nword(r)}` : HUND[h]; }
   if (n <= 10) return ONES[n];
   if (n < 20) return TEENS[n];
   if (n === 100) return "مِئَة";
   const u = n % 10, t = TENS[Math.floor(n / 10)];
-  return u ? `${ONES[u]} وَ${t}` : t;
+  return u ? `${ONES_C[u]} وَ${t}` : t;
 }
 /** The same name after a preposition or as an object (اثنين، عشرين…). */
 export const nwordG = (n) => nword(n).replace("اثْنَان", "اثْنَيْن").replace("اثْنَا عَشَر", "اثْنَيْ عَشَر").replace(/ُون$/, "ِين");

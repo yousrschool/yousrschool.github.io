@@ -3,17 +3,17 @@ import { PACKS } from "../packs/index.js";
 import { SPRITE, VERSION } from "./assets.js";
 import { scene, sun, shape, icon, option, C } from "./draw.js";
 import { play, pad, bindPad } from "./games.js";
-import { say, stop, unlock, sfx, setMuted, preload, bin } from "./audio.js";
+import { say, stop, unlock, sfx, setMuted, preload, bin, packBin } from "./audio.js";
 import * as S from "./store.js";
 import { UI } from "./ui.js";
-import { SUBJ, YEAR, makeReport, message, started } from "./report.js";
+import { SUBJ, YEAR, TERM, makeReport, message, started } from "./report.js";
 
 const app = document.getElementById("app"), { store, save } = S;
 document.getElementById("sprite").innerHTML = SPRITE;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const one = (a) => a[Math.floor(Math.random() * a.length)], two = (n) => String(n).padStart(2, "0");
 const G = (n) => `@${n}-${S.kid()?.sex === "f" ? "f" : "m"}`;
-const LV = ["سهل", "متوسّط", "صعب"];
+const LV = ["سهل", "متوسّط", "صعب"], LVV = ["السَّهْلُ", "الْمُتَوَسِّطُ", "الصَّعْبُ"]; // LVV: vowelled, for the lines a child hears and sees
 const I = (d, c = "") => `<svg class="ui ${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ic = {
   back: I(`<path d="M5 12h14M13 6l6 6-6 6"/>`), close: I(`<path d="M6 6l12 12M18 6L6 18"/>`), say: I(`<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>`),
@@ -27,7 +27,7 @@ const pal = (k) => `img/${k.year === 1 ? "1" : "2"}${k.sex}.webp`;
 // ---------- navigation (the phone's back button works) ----------
 let leave = null, cur = null, modal = null;
 const SCR = {};
-function show(s, p) { if (leave) { leave(); leave = null; } stop(); closeModal(); cur = s; document.body.dataset.s = s; document.body.classList.remove("ar", "ma"); app.innerHTML = ""; scrollTo(0, 0); SCR[s](p || {}); }
+function show(s, p) { if (leave) { leave(); leave = null; } stop(); closeModal(); document.querySelectorAll(".confetti,.burst").forEach((e) => e.remove()); /* a celebration ends with its screen */ cur = s; document.body.dataset.s = s; document.body.classList.remove("ar", "ma"); app.innerHTML = ""; scrollTo(0, 0); SCR[s](p || {}); }
 export function go(s, p, replace) { history[replace ? "replaceState" : "pushState"]({ s, p }, ""); show(s, p); }
 addEventListener("popstate", (e) => { closeModal(); const t = e.state; if (t && SCR[t.s]) show(t.s, t.p); else show(root()); });
 const back = () => history.back();
@@ -83,10 +83,11 @@ SCR.kid = () => {
   on("[data-a=ok]", () => { S.addKid(nm.value.trim(), sex, year); try { navigator.storage?.persist?.(); } catch (e) {} go("subj", null, 1); say(["@welcome-01", UI.subject]); });
 };
 SCR.subj = () => {
-  const k = S.kid(); if (!k) return show("who");
-  const card = (sub) => { const P = S.packOf(k.year, sub), d = SUBJ[sub], p = S.pk(k, P.id); return `<button class="sub ${sub === "arabic" ? "ar" : "ma"}" data-p="${P.id}"><span class="sh">${shape(d.shape, d.c)}<i>${sub === "arabic" ? "أ ب" : "1 2"}</i></span><b>${d.name}</b><small>${P.book}</small>${S.dxDone(k, P) ? sun(P.lessons.map((l) => S.top(p, l.id)), k.year, "sun s") : `<em>جديد</em>`}</button>`; };
-  html(`${top("", { r: `<button class="ib" data-a="rep" aria-label="التقرير">${ic.report}</button>` })}<main class="subj"><div class="hi"><img src="${pal(k)}" alt=""><h1>${esc(k.name)}، مَاذَا نَتَعَلَّمُ الْيَوْم؟</h1></div><div class="yt"><button data-y="1" class="${k.year === 1 ? "on" : ""}">السنة الأولى</button><button data-y="2" class="${k.year === 2 ? "on" : ""}">السنة الثانية</button></div><div class="subs">${card("arabic")}${card("math")}</div></main>`);
+  const k = S.kid(); if (!k) return show("who"); const tm = S.terms(k.year); if (!tm.includes(k.term)) k.term = 1;
+  const card = (sub) => { const P = S.packOf(k.year, sub, k.term), d = SUBJ[sub], p = S.pk(k, P.id); return `<button class="sub ${sub === "arabic" ? "ar" : "ma"}" data-p="${P.id}"><span class="sh">${shape(d.shape, d.c)}<i>${sub === "arabic" ? "أ ب" : "1 2"}</i></span><b>${d.name}</b><small>${P.book}</small>${S.dxDone(k, P) ? sun(P.lessons.map((l) => S.top(p, l.id)), k.year, "sun s") : `<em>جديد</em>`}</button>`; };
+  html(`${top("", { r: `<button class="ib" data-a="rep" aria-label="التقرير">${ic.report}</button>` })}<main class="subj"><div class="hi"><img src="${pal(k)}" alt=""><h1>${esc(k.name)}، مَاذَا نَتَعَلَّمُ الْيَوْم؟</h1></div><div class="yt"><button data-y="1" class="${k.year === 1 ? "on" : ""}">السنة الأولى</button><button data-y="2" class="${k.year === 2 ? "on" : ""}">السنة الثانية</button></div><div class="yt tm">${tm.map((t) => `<button data-t="${t}" class="${k.term === t ? "on" : ""}">${TERM[t]}</button>`).join("")}</div><div class="subs">${card("arabic")}${card("math")}</div></main>`);
   on("[data-y]", (b) => { if (k.year === +b.dataset.y) return; k.year = +b.dataset.y; save(); show("subj"); say(UI["y" + k.year]); });
+  on("[data-t]", (b) => { if (k.term === +b.dataset.t) return; k.term = +b.dataset.t; save(); show("subj"); say(UI["t" + k.term]); });
   on("[data-p]", (b) => { unlock(); sfx.tap(); const P = PACKS[b.dataset.p]; go(S.dxDone(k, P) ? "home" : "dx0", { p: P.id }); });
   on("[data-a=rep]", () => { unlock(); gate(() => go("rep")); });
 };
@@ -95,7 +96,7 @@ SCR.subj = () => {
 SCR.dx0 = ({ p }) => {
   const P = PACKS[p], k = S.kid(); theme(P);
   html(`${top(P.title)}<main class="mid"><img class="pal" src="${pal(k)}" alt=""><h2>نُجِيبُ عَنْ أَسْئِلَةٍ قَصِيرَة، لِنَعْرِفَ مِنْ أَيْنَ نَبْدَأ.</h2><p class="sub">نحو خمس دقائق. بلا علامات، والخطأ مفيد هنا.</p><button class="btn pri big" data-a="go">هَيَّا</button><button class="link" data-a="skip">أبدأ الدروس مباشرة</button></main>`);
-  say(UI.dx); on("[data-a=go]", () => go("dx", { p }, 1)); on("[data-a=skip]", () => { S.pk(k, p).skip = true; save(); go("home", { p }, 1); });
+  packBin(p); say(UI.dx); on("[data-a=go]", () => go("dx", { p }, 1)); on("[data-a=skip]", () => { S.pk(k, p).skip = true; save(); go("home", { p }, 1); });
 };
 SCR.dx = ({ p }) => {
   const P = PACKS[p], k = S.kid(), d = S.pk(k, p), N = P.lessons.length; theme(P); const clock = timer(k);
@@ -115,7 +116,7 @@ SCR.dxr = ({ p }) => {
 
 // ---------- home ----------
 SCR.home = ({ p }) => {
-  const P = PACKS[p], k = S.kid(); if (!k) return show(root()); const d = S.pk(k, p), pl = S.plan(P, d), n = pl[0], due = S.due(d); theme(P); bin(0).catch(() => {}); preload([UI.l1, UI.l2, UI.l3]);
+  const P = PACKS[p], k = S.kid(); if (!k) return show(root()); const d = S.pk(k, p), pl = S.plan(P, d), n = pl[0], due = S.due(d); theme(P); bin(0).catch(() => {}); packBin(p); preload([UI.l1, UI.l2, UI.l3]);
   html(`${top(P.title, { r: `<button class="ib" data-a="rep" aria-label="التقرير">${ic.report}</button>` })}<main class="home"><section class="hero">${sun(P.lessons.map((l) => S.top(d, l.id)), P.year)}<div><h2>${esc(k.name)}</h2><p>كل درس شعاع، وكل مستوى يزيده طولًا.</p></div></section>
     ${n ? `<button class="start" data-l="${n.id}" data-go="1"><span class="li">${tile(n.icon)}</span><span class="tt"><small>اِبْدَأْ مِنْ هُنَا</small><b>${n.title}</b><em>المستوى ال${LV[S.startLevel(d, n.id) - 1]}</em></span><i class="pl">${I(`<path d="M16 5L7 12l9 7z"/>`, "fill")}</i></button>` : `<div class="note ok"><b>اكتملت الشمس.</b> كل الدروس بمستوياتها الثلاثة.</div>`}
     ${due.length ? `<button class="rev" data-a="rev">${icon("Counterclockwise arrows button")}<span><b>مُرَاجَعَةُ الْيَوْم</b><small>${due.length === 1 ? "سؤال واحد" : due.length === 2 ? "سؤالان" : due.length + " أسئلة"} ممّا أخطأنا فيه</small></span></button>` : ""}
@@ -142,18 +143,34 @@ SCR.learn = ({ p, l, lv }) => {
 // ---------- one question on the screen ----------
 const teach = () => one(["@ok-01", "@ok-02", "@ok-03", "@ok-04", "@ok-05", "@ok-06", "@ok-07", "@ok-01", "@ok-05", G("bravo"), G("hero"), G("proud")]);
 const tryAgain = () => one(["@retry-01", "@retry-02", "@retry-03", "@retry-04", "@retry-05", G("think"), G("nofear")]);
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** A small burst of stars and dots from the right answer: short, and never in the short test. */
+function burst(after) {
+  const g = app.querySelector(".game"); if (!g || calm()) return; const t = [...g.querySelectorAll(".yes")].pop() || g.querySelector(".tr,.ans,.pg,.slots") || g, r = t.getBoundingClientRect();
+  const b = document.createElement("div"); b.className = "burst" + (after ? " soft" : ""); b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${r.top + Math.min(r.height / 2, 120)}px`;
+  b.innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30 + 8}deg;--d:${46 + (i % 3) * 20}px"></i>`).join(""); document.body.append(b); setTimeout(() => b.remove(), 900);
+}
+/** Paper confetti when a level is passed. */
+function confetti() {
+  if (calm()) return; const c = document.createElement("div"); c.className = "confetti";
+  c.innerHTML = Array.from({ length: 28 }, (_, i) => `<i style="--x:${(i * 37 + 5) % 100}%;--t:${((i * 7) % 9) * 0.09}s;--r:${(i * 53) % 360}deg;--s:${0.8 + (i % 4) * 0.15}"></i>`).join(""); document.body.append(c); setTimeout(() => c.remove(), 3200);
+}
+/** The road of a level: one step for each question, coloured by how it went (green = first try, sun = after help, grey = shown). */
+const road = (n, marks) => `<div class="road" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${marks.length}">${Array.from({ length: n }, (_, j) => `<i class="${j < marks.length ? (marks[j] === 1 ? "r" : marks[j] > 0 ? "h" : "s") : j === marks.length ? "c" : ""}"></i>`).join("")}</div>`;
 let streak = 0;
-function quiz(q, pct, { dx, end }) {
+function quiz(q, pct, { dx, end, steps }) {
   const ask = () => say([q.q, q.hear]), alive = { v: true }; let stopGame = () => {};
-  html(`<header class="top qz"><button class="ib" data-a="back" aria-label="خروج">${ic.close}</button><div class="bar1"><i style="width:${Math.max(4, pct * 100)}%"></i></div><button class="ib" data-a="say" aria-label="استمع">${ic.say}</button></header><main class="quiz ${q.story ? "story" : ""}"><button class="sayq" data-a="say"><span>${ic.say}</span><p>${q.q}</p></button>${q.hear ? `<button class="hear" data-a="hear">${ic.say} استمع</button>` : ""}<div class="game"></div><div class="foot"></div></main>`);
+  html(`<header class="top qz"><button class="ib" data-a="back" aria-label="خروج">${ic.close}</button>${steps ? road(steps.n, steps.marks) : `<div class="bar1"><i style="width:${Math.max(4, pct * 100)}%"></i></div>`}<button class="ib" data-a="say" aria-label="استمع">${ic.say}</button></header><main class="quiz ${q.story ? "story" : ""}"><button class="sayq" data-a="say"><span>${ic.say}</span><p>${q.q}</p></button>${q.hear ? `<button class="hear" data-a="hear">${ic.say} استمع</button>` : ""}<div class="game"></div><div class="foot"></div></main>`);
   on("[data-a=say]", ask); on("[data-a=hear]", () => say(q.hear));
-  const foot = app.querySelector(".foot"), done = (s) => { if (!alive.v) return; alive.v = false; stopGame(); end(s); };
-  const cont = (s, ms) => { const b = document.createElement("button"); b.className = "btn pri nx"; b.innerHTML = "نُوَاصِل"; b.onclick = () => done(s); foot.append(b); b.scrollIntoView({ block: "nearest", behavior: "smooth" }); if (ms) setTimeout(() => foot.isConnected && done(s), ms); };
+  const foot = app.querySelector(".foot"), step = app.querySelector(".road .c"), done = (s) => { if (!alive.v) return; alive.v = false; stopGame(); end(s); };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), next = (s) => { if (!foot.isConnected || foot.firstChild) return; const b = document.createElement("button"); b.className = "btn pri nx"; b.innerHTML = "نُوَاصِل"; b.onclick = () => done(s); foot.append(b); b.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
   stopGame = play(q, app.querySelector(".game"), {
     dx, say,
-    good(s) { if (dx) { sfx.tap(); return setTimeout(() => done(s), 450); } streak = s === 1 ? streak + 1 : 0; foot.className = "foot ok"; say([s === 1 ? teach() : `@ok-after-0${1 + Math.floor(Math.random() * 3)}`, q.after !== q.hear ? q.after : null]); cont(s, q.after || q.full ? 3200 : 2100); },
+    good(s) { if (dx) { sfx.tap(); return setTimeout(() => done(s), 450); } streak = s === 1 ? streak + 1 : 0; foot.className = "foot ok"; burst(s !== 1); step?.classList.replace("c", s === 1 ? "r" : "h"); step?.classList.add("got"); // The praise is never cut: the button appears when it ends, and the next question comes after the whole phrase (8 s is only a safety net).
+      const praise = Promise.race([say(s === 1 ? teach() : `@ok-after-0${1 + Math.floor(Math.random() * 3)}`), sleep(8000)]), more = praise.then(() => { next(s); return alive.v && q.after && q.after !== q.hear ? Promise.race([say(q.after), sleep(8000)]) : null; });
+      Promise.all([more, sleep(q.after || q.full ? 2400 : 1500)]).then(() => sleep(300)).then(() => foot.isConnected && done(s)); },
     bad(n) { const h = q.hint === "count" ? "@hint-02" : q.scene && ["pic", "pos", "units", "ruler"].includes(q.scene.k) ? "@hint-01" : null; if (n === 1) say([tryAgain(), h]); },
-    shown() { streak = 0; foot.className = "foot"; say([UI.shown, q.after || null]); cont(0); },
+    shown() { streak = 0; foot.className = "foot"; step?.classList.replace("c", "s"); say([UI.shown, q.after || null]); next(0); },
   });
   ask();
 }
@@ -162,8 +179,8 @@ let session = 0;
 function timer(k) { let t = Date.now(); const f = () => { const s = Math.min(120, (Date.now() - t) / 1000); t = Date.now(); if (document.hidden) return; session += s; S.tick(k, Math.round(s)); }; const id = setInterval(f, 30000); return () => { clearInterval(id); f(); }; }
 
 function runList(qs, end, each) {
-  let i = 0, sum = 0;
-  const next = () => { if (i >= qs.length) return end(sum / qs.length); const q = qs[i]; quiz(q, i / qs.length, { end: (s) => { each(q, s, i); sum += s; i++; next(); } }); };
+  let i = 0, sum = 0; const marks = [];
+  const next = () => { if (i >= qs.length) return end(sum / qs.length); const q = qs[i]; quiz(q, i / qs.length, { steps: { n: qs.length, marks }, end: (s) => { each(q, s, i); marks.push(s); sum += s; i++; next(); } }); };
   next();
 }
 SCR.run = ({ p, l, lv }) => { const P = PACKS[p], k = S.kid(), d = S.pk(k, p), L = P.lessons.find((e) => e.id === l); theme(P); const clock = timer(k); runList(L.gen[lv](), (r) => { S.finish(d, l, lv, r); go("res", { p, l, lv, r }, 1); }, (q, s) => { if (!s) S.missed(d, l, q); }); leave = clock; };
@@ -172,10 +189,10 @@ SCR.revd = ({ p }) => { const P = PACKS[p]; theme(P); html(`${top(P.title)}<main
 SCR.res = ({ p, l, lv, r }) => {
   const P = PACKS[p], k = S.kid(), d = S.pk(k, p), L = P.lessons.find((e) => e.id === l), ok = r >= S.PASS, nx = ok ? (lv < 3 ? { l, lv: lv + 1 } : null) : null, other = S.plan(P, d).find((e) => e.id !== l); theme(P);
   const rest = session > 1200 && !store.rested; if (rest) { store.rested = 1; session = 0; }
-  html(`${top(L.title)}<main class="mid res ${ok ? "pass" : ""}"><div class="sunw">${sun(P.lessons.map((e) => S.top(d, e.id)), P.year)}</div><div class="stars xl">${[1, 2, 3].map((v) => `<i class="${S.top(d, l) >= v ? "on" : ""}">${ic.star}</i>`).join("")}</div><h2>${ok ? (lv === 3 ? "أَتْمَمْنَا الدَّرْس!" : `الْمُسْتَوَى ال${LV[lv - 1]} تَمَّ!`) : "نُعِيدُ الْكَرَّةَ بِهُدُوء"}</h2>
+  html(`${top(L.title)}<main class="mid res ${ok ? "pass" : ""}"><div class="sunw">${sun(P.lessons.map((e) => S.top(d, e.id)), P.year)}</div><div class="stars xl">${[1, 2, 3].map((v) => `<i class="${S.top(d, l) >= v ? "on" : ""}">${ic.star}</i>`).join("")}</div><h2>${ok ? (lv === 3 ? "أَتْمَمْنَا الدَّرْس!" : `الْمُسْتَوَى ${LVV[lv - 1]} تَمَّ!`) : "نُعِيدُ الْكَرَّةَ بِهُدُوء"}</h2>
     ${rest ? `<p class="note">عشرون دقيقة من العمل. نرتاح قليلًا ونعود.</p>` : ""}
     <div class="acts">${nx ? `<button class="btn pri big" data-n="1">المستوى ال${LV[nx.lv - 1]}</button>` : !ok ? `<button class="btn pri big" data-r="1">${ic.again} نُحَاوِل</button><button class="btn sec" data-t="1">${icon("Light bulb")} نَرَى الشَّرْح</button>` : other ? `<button class="btn pri big" data-o="1">${other.title}</button>` : ""}<button class="btn" data-h="1">كل الدروس</button></div><p class="kp">${ic.book} نُكمل في الكرّاس: صفحة ${L.page}</p></main>`);
-  if (ok) sfx.star(); say(rest ? "@bye-02" : ok ? (lv === 1 ? "@level-01" : lv === 2 ? "@level-02" : [one(["@done-01", "@done-02"]), G("proud")]) : G("go"));
+  if (ok) { sfx.star(); confetti(); } say(rest ? "@bye-02" : ok ? (lv === 1 ? "@level-01" : lv === 2 ? "@level-02" : [one(["@done-01", "@done-02"]), G("proud")]) : G("go"));
   on("[data-n]", () => go("run", { p, ...nx }, 1)); on("[data-r]", () => go("run", { p, l, lv }, 1)); on("[data-t]", () => go("learn", { p, l, lv }, 1)); on("[data-o]", () => { const id = other.id; go(d.learned[id] ? "run" : "learn", { p, l: id, lv: S.startLevel(d, id) }, 1); }); on("[data-h]", () => go("home", { p }, 1));
 };
 

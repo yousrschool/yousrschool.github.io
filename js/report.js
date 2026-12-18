@@ -5,6 +5,7 @@ import { C, sun } from "./draw.js";
 
 const W = 1240, H = 1754, M = 84; // A4 at 150 dpi
 export const SUBJ = { arabic: { name: "اللغة العربية", c: C.blue, d: C.blue7, t: C.blue5, t2: C.blue1, shape: "circle" }, math: { name: "الرياضيات", c: C.coral, d: C.coral7, t: C.coral5, t2: C.coral1, shape: "square" } };
+export const TERM = { 1: "الفصل الأول", 2: "الفصل الثاني", 3: "الفصل الثالث" };
 export const YEAR = { 1: "السنة الأولى ابتدائي", 2: "السنة الثانية ابتدائي" };
 const MONTHS = ["جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 export const dateAr = (d = new Date()) => `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
@@ -23,7 +24,7 @@ async function page(kid, pack) {
   x.fillStyle = S.t2; x.fillRect(0, 0, W, 236); x.fillStyle = S.c; x.fillRect(0, 0, W, 14);
   const logo = await img("img/crest.png"), lh = 160, lw = (lh * logo.width) / logo.height; x.drawImage(logo, M, 46, lw, lh);
   const sh = await svgImg(`<svg viewBox="0 0 100 100"><g fill="${S.c}" stroke="${S.c}" stroke-width="0">${SHAPES[S.shape]}</g></svg>`, 100, 100); x.drawImage(sh, RX - 74, 64, 74, 74);
-  T("تقرير التدريب", RX - 96, 88, 54, { w: 800, f: S.d }); T(`${S.name} · ${YEAR[pack.year]} · الفصل الأول`, RX - 96, 146, 30, { font: P, w: 500 });
+  T("تقرير التدريب", RX - 96, 88, 54, { w: 800, f: S.d }); T(`${S.name} · ${YEAR[pack.year]} · ${TERM[pack.term]}`, RX - 96, 146, 30, { font: P, w: 500 });
   T(dateAr(), RX, 200, 25, { font: P, w: 400, f: C.soft });
   // who + sun
   T(kid.name, RX, 300, 56, { w: 800, max: 760 });
@@ -78,6 +79,6 @@ export async function makeReport(kid, packs) {
 }
 export function message(kid, packs) {
   const L = [`تقرير التدريب — تطبيق يسر سكول`, `${kid.name} · ${YEAR[packs[0].year]}`, dateAr()];
-  for (const k of packs) { const p = pk(kid, k.id), g = (s) => k.lessons.filter((l) => status(p, l.id) === s); L.push("", `*${SUBJ[k.subject].name}*`, `متقَن: ${g("ok").length} · في الطريق: ${g("way").length} · يحتاج إلى دعم: ${g("help").length}${g("new").length ? ` · لم يبدأ: ${g("new").length}` : ""}`); const w = g("help").slice(0, 4); if (w.length) L.push("للدعم:", ...w.map((l) => `- ${l.title} (الكرّاس ص ${l.page})`)); }
+  for (const k of packs) { const p = pk(kid, k.id), g = (s) => k.lessons.filter((l) => status(p, l.id) === s); L.push("", `*${SUBJ[k.subject].name} · ${TERM[k.term]}*`, `متقَن: ${g("ok").length} · في الطريق: ${g("way").length} · يحتاج إلى دعم: ${g("help").length}${g("new").length ? ` · لم يبدأ: ${g("new").length}` : ""}`); const w = g("help").slice(0, 4); if (w.length) L.push("للدعم:", ...w.map((l) => `- ${l.title} (الكرّاس ص ${l.page})`)); }
   return L.join("\n");
 }

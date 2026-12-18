@@ -1,5 +1,5 @@
 // The exercises. Each game draws itself in `root` and calls end(score): 1 = right first time, 0.5 = after help, 0 = shown.
-import { scene, option, equation, colAdd, icon, C } from "./draw.js";
+import { scene, option, equation, colAdd, colSteps, icon, C } from "./draw.js";
 import { STROKES, smooth } from "./strokes.js";
 import { sfx } from "./audio.js";
 import { shuf } from "../packs/util.js";
@@ -74,6 +74,7 @@ const GAMES = {
       b.onclick = () => {
         if (api.over || b.classList.contains("yes")) return; sfx.tap();
         if (b.parentNode !== tray) return back(b);
+        if (e.x.say) api.say(e.x.say);
         const free = S.find((s) => !s.firstChild); if (!free) return; free.append(b);
         if (S.every((s) => s.firstChild)) check();
       };
@@ -168,7 +169,7 @@ const GAMES = {
   },
 
   keys(q, area, api, root) {
-    let v = ""; const inScene = q.scene && ["strip", "tu"].includes(q.scene.k), eq = q.eq;
+    let v = ""; const inScene = q.scene && ["strip", "tu", "htu", "ntab"].includes(q.scene.k), eq = q.eq;
     area.innerHTML = `<div class="ans">${inScene ? "" : equation(eq || "□", "")}</div>${pad(true)}`;
     const boxes = () => root.querySelectorAll(inScene ? ".scene .box" : ".ans .box"), draw = (c = "") => boxes().forEach((b) => { b.textContent = v; b.className = "box on " + c; });
     draw();
@@ -184,14 +185,14 @@ const GAMES = {
   },
 
   col(q, area, api) {
-    const cells = ["", ""], want = [q.r % 10, Math.floor(q.r / 10)].map(String); let act = 0;
-    const show = (c = "") => { area.querySelector(".ans").innerHTML = colAdd(q, cells, act); if (c) area.querySelectorAll(".cola .box").forEach((b) => b.classList.add(...c.split(" "))); };
+    const st = colSteps(q), val = {}; let n = 0; const all = () => st.forEach((e) => (val[e.at] = e.v));
+    const show = (c = "") => { area.querySelector(".ans").innerHTML = colAdd(q, val, st[n]?.at); if (c) area.querySelectorAll(".cola .box").forEach((b) => b.classList.add(...c.split(" "))); };
     area.innerHTML = `<div class="ans"></div>${pad(false)}`; show();
     bindPad(area, (k) => {
-      if (api.over || !/\d/.test(k)) return; cells[act] = k;
-      if (k === want[act]) { act++; if (act === 2) { show(api.dx ? "" : "yes"); if (!api.dx) sfx.good(); return api.good(); } sfx.tap(); return show(); }
+      if (api.over || !/\d/.test(k)) return; val[st[n].at] = k;
+      if (k === st[n].v) { n++; if (n === st.length) { show(api.dx ? "" : "yes"); if (!api.dx) sfx.good(); return api.good(); } sfx.tap(); return show(); }
       if (api.dx) return api.bad();
-      sfx.soft(); show(); shake(area.querySelector(".cola")); if (api.bad()) setTimeout(() => { if (!api.over) { cells[act] = ""; show(); } }, 600); else { cells[0] = want[0]; cells[1] = want[1]; act = 2; show("yes show"); }
+      sfx.soft(); show(); shake(area.querySelector(".cola")); if (api.bad()) setTimeout(() => { if (!api.over) { delete val[st[n].at]; show(); } }, 600); else { all(); n = st.length; show("yes show"); }
     });
   },
 

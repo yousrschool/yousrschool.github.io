@@ -41,4 +41,5 @@ export function missed(p, l, q) { if (["trace", "memory", "path"].includes(q.t))
 export const due = (p) => p.miss.filter((m) => m.d <= today()).slice(0, 8);
 export function reviewed(p, m, right) { if (right) { m.b++; if (m.b >= GAP.length) p.miss = p.miss.filter((x) => x !== m); else m.d = today() + GAP[m.b]; } else { m.b = 0; m.d = today() + 1; } save(); }
 export function tick(k, sec) { k.sec += sec; const t = today(); if (!k.days.includes(t)) k.days.push(t); save(); }
-export const packOf = (year, subject) => Object.values(PACKS).find((x) => x.year === year && x.subject === subject);
+export const packOf = (year, subject, term = 1) => Object.values(PACKS).find((x) => x.year === year && x.subject === subject && x.term === term);
+export const terms = (year) => [...new Set(Object.values(PACKS).filter((x) => x.year === year).map((x) => x.term))].sort();

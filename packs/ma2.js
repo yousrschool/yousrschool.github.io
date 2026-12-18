@@ -56,7 +56,7 @@ export const PROB = {
 const res = (p) => (p[1] === "+" ? p[2] + p[3] : p[2] - p[3]);
 const READP = "نَقْرَأُ الْمَسْأَلَة، ثُمَّ نَكْتُبُ الْجَوَاب.";
 const qProb = (p) => keys(READP, null, res(p), { scene: { k: "prob", x: p[0], i: p[4] }, full: `${p[2]} ${p[1]} ${p[3]} = ${res(p)}` });
-const qOp = (p) => { const o = (s) => ({ x: `${p[2]} ${s} ${p[3]}`, num: 1 }); return pick("أَيُّ عَمَلِيَّةٍ تُنَاسِبُ الْمَسْأَلَة؟", o(p[1]), [o(p[1] === "+" ? "−" : "+")], { scene: { k: "prob", x: p[0], i: p[4] } }); };
+const qOp = (p) => { const o = (s) => ({ x: s === "+" ? `${p[2]} + ${p[3]}` : `${Math.max(p[2], p[3])} − ${Math.min(p[2], p[3])}`, num: 1 }); return pick("أَيُّ عَمَلِيَّةٍ تُنَاسِبُ الْمَسْأَلَة؟", o(p[1]), [o(p[1] === "+" ? "−" : "+")], { scene: { k: "prob", x: p[0], i: p[4] } }); };
 
 // ---------- tables and positions ----------
 const COLS = ["أ", "ب", "ج", "د", "ه"];
@@ -93,55 +93,57 @@ const qDbl = (hi, typed) => { const n = R(2, hi); return typed ? keys(`مَا ض
 const qHalf = (hi, typed) => { const n = R(2, hi); return typed ? keys(`مَا نِصْفُ الْعَدَدِ ${nwordG(2 * n)}؟`, `□ + □ = ${2 * n}`, n) : pick(`مَا نِصْفُ الْعَدَدِ ${nwordG(2 * n)}؟`, num(n), nums(uniq([n + 1, n - 1, 2 * n - 2]).filter((x) => x > 0 && x !== n).slice(0, 2)), { scene: { k: "share", n: 2 * n } }); };
 const qDblM = (hi) => match("نَصِلُ كُلَّ عَدَدٍ بِضِعْفِه.", some(range(2, hi), 4).map((n) => [num(n), num(2 * n)]));
 
+export { range, strip, eq, cands, qHear, qStrip, qAround, qBig, qOrder, qCmp, qDbl, qHalf, qDblM, qWord, qWordM, qDiff, qRuler, qOp, qProb };
+
 export default {
-  id: "ma2", year: 2, subject: "math", title: "الرياضيات", book: "رياضياتي بِيُسْر",
+  id: "ma2", year: 2, term: 1, subject: "math", title: "الرياضيات", book: "رياضياتي بِيُسْر",
   lessons: [
-    { id: "n29", icon: { x: "29", num: 1 }, title: "الأعداد إلى 29", page: "4",
-      learn: [{ say: ["عَشَرَتَانِ وَأَرْبَعَةُ آحَاد: أَرْبَعَة وَعِشْرُون."], scene: { ...blocks(24), n: 24 } }],
+    { id: "n29", icon: { x: "29", num: 1 }, title: "الأعداد إلى 29", page: "3",
+      learn: [{ say: ["عَشَرَتَانِ وَأَرْبَعَةُ آحَاد: أَرْبَعَةٌ وَعِشْرُون."], scene: { ...blocks(24), n: 24 } }],
       gen: { 1: () => [qBlocks(11, 19), qHear(11, 29), qBlocks(20, 29), qStrip(10, 29), qHear(20, 29), qStrip(15, 29)], 2: () => [qBlocks(11, 29, 1), qStrip(9, 29, 6), qAround(10, 29), qWord(11, 29), qStrip(9, 29, 6, true), qBlocks(11, 29, 1)], 3: () => [qStrip(9, 29, 6, true, true), qWordM(11, 29), qAround(9, 29), qOrder(9, 29, 5), qStrip(9, 29, 6, false, true)] },
       dx: { med: () => qAround(10, 29), easy: () => qBlocks(11, 29) } },
-    { id: "cmp", icon: { x: "< >", num: 1 }, title: "مقارنة الأعداد وترتيبها", page: "5، 10",
+    { id: "cmp", icon: { x: "< >", num: 1 }, title: "مقارنة الأعداد وترتيبها", page: "4، 9",
       learn: [{ say: ["نُقَارِنُ الْعَشَرَاتِ أَوَّلًا، ثُمَّ الْآحَاد."], scene: eq("29 > 17") }],
       gen: { 1: () => [qBig(5, 29), qCmp(5, 29), qBig(5, 29, 1), qCmp(10, 29), qOrder(5, 29, 3), qCmp(10, 29)], 2: () => [qCmp(10, 69), qOrder(10, 69, 4), qBig(20, 99), qCmp(20, 99), qOrder(10, 69, 4, 1), qCmp(20, 99)], 3: () => [qOrder(20, 99, 5), qCmp(30, 99), qBig(30, 99, 1), qOrder(20, 99, 5, 1), qCmp(30, 99), qAround(30, 99)] },
       dx: { med: () => qOrder(20, 99, 4), easy: () => qCmp(5, 29) } },
-    { id: "grd", icon: { i: "Clipboard" }, title: "الجدول وتعيين المواقع", page: "5",
+    { id: "grd", icon: { i: "Clipboard" }, title: "الجدول وتعيين المواقع", page: "4",
       learn: [{ say: ["نَقْرَأُ الْحَرْفَ أَوَّلًا، ثُمَّ الرَّقْم."], scene: { k: "grid", cols: 3, rows: 3, items: [{ i: "Star", at: [1, 2] }], ask: "( ب ، 3 )" } }],
       gen: { 1: () => [qGrid(3, 3, 1), qTwo(), qGrid(3, 3, 1), qTwo(), qGrid(4, 3, 1)], 2: () => [qGrid(4, 3), qTwo(), qGrid(4, 3), qTwo(), qGrid(4, 4)], 3: () => [qGrid(5, 4), qGrid(5, 4, 1), qTwo(), qGrid(5, 4), qGrid(5, 5)] },
       dx: { med: () => qGrid(4, 4), easy: () => qTwo() } },
-    { id: "as", icon: { x: "+ −", num: 1 }, title: "الجمع والطرح إلى 29", page: "4، 6",
-      learn: [{ say: ["اثْنَا عَشَر زَائِد خَمْسَة: نَجْمَعُ الْآحَادَ، وَتَبْقَى الْعَشَرَة."], scene: eq("12 + 5 = 17") }],
+    { id: "as", icon: { x: "+ −", num: 1 }, title: "الجمع والطرح إلى 29", page: "3، 5",
+      learn: [{ say: ["اثْنَا عَشَر، زَائِد خَمْسَة. نَجْمَعُ الْآحَاد، وَتَبْقَى الْعَشَرَة."], scene: eq("12 + 5 = 17") }],
       gen: { 1: () => [qAdd29(), qSub29(), qAdd29(), qSub29(), qAdd29(), qSub29()], 2: () => [qAdd29(1), qSub29(), qAdd29(1), qHole(), qSub29(1), qHole()], 3: () => [qHole(), qSub29(1), qHole(), qAdd29(1), qSub29(1), qHole()] },
       dx: { med: qHole, easy: () => qAdd29() } },
-    { id: "prb", icon: { i: "Thinking face" }, title: "حلّ المسائل", page: "6، 10",
+    { id: "prb", icon: { i: "Thinking face" }, title: "حلّ المسائل", page: "5، 9",
       learn: [{ say: ["نَقْرَأُ الْمَسْأَلَة. هَلْ يَزِيدُ الْعَدَدُ أَمْ يَنْقُص؟"], scene: { k: "lines", a: ["أَضَافَ، جَمَعَ، مَعًا ← +", "أَخَذَ، أَكَلَ، بَقِيَ ← −"] } }],
       gen: { 1: () => { const p = some(PROB[1], 5); return [qOp(p[0]), qProb(p[1]), qOp(p[2]), qProb(p[3]), qProb(p[4])]; }, 2: () => { const p = some(PROB[2], 5); return [qOp(p[0]), qProb(p[0]), qProb(p[1]), qProb(p[2]), qProb(p[3])]; }, 3: () => some(PROB[3], 5).map(qProb) },
       dx: { med: () => qProb(one(PROB[2])), easy: () => qOp(one(PROB[1])) } },
-    { id: "tu", icon: { i: "Abacus" }, title: "العشرات والآحاد إلى 99", page: "8–9",
-      learn: [{ say: ["أَرْبَعُ عَشَرَاتٍ وَثَلَاثَةُ آحَاد: ثَلَاثَة وَأَرْبَعُون."], scene: { ...blocks(43), n: 43 } }],
+    { id: "tu", icon: { i: "Abacus" }, title: "العشرات والآحاد إلى 99", page: "7–8",
+      learn: [{ say: ["أَرْبَعُ عَشَرَاتٍ وَثَلَاثَةُ آحَاد: ثَلَاثَةٌ وَأَرْبَعُون."], scene: { ...blocks(43), n: 43 } }],
       gen: { 1: () => [qBlocks(21, 69), qHear(30, 69), qTU(21, 69), qBlocks(40, 69), qHear(40, 69), qTU(30, 69)], 2: () => [qBlocks(40, 99, 1), qDecPick(21, 69), qMake(30, 69), qWord(30, 99), qDec(21, 69), qHear(60, 99)], 3: () => [qDec(60, 99), qMake(60, 99), qWordM(40, 99), qDec(60, 99), qStrip(60, 99, 6, false, true), qMake(70, 99)] },
       dx: { med: () => qMake(40, 99), easy: () => qBlocks(21, 69) } },
-    { id: "ten", icon: { x: "+? =50", num: 1 }, title: "إتمام عدد إلى العشرة الموالية", page: "9",
-      learn: [{ say: ["سَبْعَة وَأَرْبَعُون زَائِد ثَلَاثَة يُسَاوِي خَمْسِين."], scene: { k: "line", from: 40, to: 50, at: 47, eq: "47 + 3 = 50" } }],
+    { id: "ten", icon: { x: "+? =50", num: 1 }, title: "إتمام عدد إلى العشرة الموالية", page: "8",
+      learn: [{ say: ["سَبْعَةٌ وَأَرْبَعُون، زَائِد ثَلَاثَة، يُسَاوِي خَمْسِين."], scene: { k: "line", from: 40, to: 50, at: 47, eq: "47 + 3 = 50" } }],
       gen: { 1: () => [qTen(11, 29, false), qTen(11, 29), qTen(21, 49, false), qTen(11, 29), qTen(21, 49), qTen(21, 39)], 2: () => [1, 2, 3, 4, 5, 6].map(() => qTen(31, 69)), 3: () => [1, 2, 3, 4, 5, 6].map((i) => { const q = qTen(51, 99); return i % 2 ? { ...q, scene: undefined } : q; }) },
       dx: { med: () => qTen(31, 89), easy: () => qTen(11, 49, false) } },
-    { id: "dat", icon: { i: "Bar chart" }, title: "قراءة الجدول", page: "11",
+    { id: "dat", icon: { i: "Bar chart" }, title: "قراءة الجدول", page: "10",
       learn: [{ say: ["كُلُّ سَطْرٍ فِيهِ نَشَاطٌ وَعَدَدُ تَلَامِيذِه."], scene: { k: "table", rows: [["Artist palette", "الرَّسْمُ", 12], ["Soccer ball", "الرِّيَاضَةُ", 25]] } }],
       gen: { 1: () => [1, 2, 3, 4, 5].map(() => qTab(29)), 2: () => [qTabM(49), qTab(49), qTabM(49), qTabM(69), qTab(69)], 3: () => [qTabS(40), qTabM(89), qTabS(40), qTabM(89), qTabS(45)] },
       dx: { med: () => qTabM(49), easy: () => qTab(29) } },
-    { id: "len", icon: { i: "Straight ruler" }, title: "قياس الأطوال بالسنتيمتر", page: "11، 13",
+    { id: "len", icon: { i: "Straight ruler" }, title: "قياس الأطوال بالسنتيمتر", page: "10، 12",
       learn: [{ say: ["نَضَعُ الصِّفْرَ فِي بِدَايَةِ الْقَلَم، ثُمَّ نَقْرَأُ الْعَدَدَ فِي نِهَايَتِه."], scene: { k: "ruler", n: 6, kind: "pencil", c: "blue" } }],
       gen: { 1: () => [qRuler(), qLonger(), qRuler(), qRuler(), qLonger()], 2: () => [qRuler(1, 1), qLonger(), qRuler(1, 1), qDiff(), qRuler(1, 1)], 3: () => [qDiff(), qSegs(), qDiff(), qSegs(), qRuler(1, 1)] },
       dx: { med: () => qRuler(1, 1), easy: () => qRuler() } },
-    { id: "col", icon: { x: "100", num: 1 }, title: "جمع عددين والعدد 100", page: "12",
+    { id: "col", icon: { x: "100", num: 1 }, title: "جمع عددين والعدد 100", page: "11",
       learn: [{ say: ["نَجْمَعُ الْآحَادَ مَعَ الْآحَاد، ثُمَّ الْعَشَرَاتِ مَعَ الْعَشَرَات."], scene: { k: "colS", a: 34, b: 25, r: 59 } }, { say: ["عَشْرُ عَشَرَاتٍ هِيَ مِئَة."], scene: { k: "blocks", t: 10, u: 0, n: 100 } }],
       gen: { 1: () => [qTens(), qCol(), qTens(), qCol(), qStrip(90, 100, 6)], 2: () => [qCol(), qTo100(), qCol(), qTo100(), qCol()], 3: () => [qAdd99(), qTo100(), qAdd99(), qCol(), qAdd99(), qStrip(88, 100, 6, true, true)] },
       dx: { med: qCol, easy: qTens } },
-    { id: "geo", icon: { i: "Triangular ruler" }, title: "المضلّعات والاستقامية", page: "9–10، 13",
+    { id: "geo", icon: { i: "Triangular ruler" }, title: "المضلّعات والاستقامية", page: "8–9، 12",
       learn: [{ say: ["الْمُضَلَّعُ خَطٌّ مُغْلَق، وَكُلُّ أَضْلَاعِهِ مُسْتَقِيمَة."], scene: { k: "trioS", a: ["tri", "rect", "pent"].map((p) => ({ k: "poly", p })) } }],
       gen: { 1: () => [qLine(), qIsPoly(), qLine(), qIsPoly(), qPoly()], 2: () => [qPoly(), qLine(1), qSides(), qIsPoly(), qLine(1)], 3: () => [qSides(), qPoly(), qLine(1), qSides(), qPoly()] },
       dx: { med: qSides, easy: () => qIsPoly() } },
-    { id: "dbl", icon: { x: "×2 ÷2", num: 1 }, title: "الضعف والنصف", page: "13",
-      learn: [{ say: ["ضِعْفُ أَرْبَعَة هُوَ أَرْبَعَة زَائِد أَرْبَعَة: ثَمَانِيَة."], scene: { k: "twin", n: 4, eq: "4 + 4 = 8" } }, { say: ["نِصْفُ ثَمَانِيَة هُوَ أَرْبَعَة."], scene: { k: "share", n: 8, done: 1 } }],
+    { id: "dbl", icon: { x: "×2 ÷2", num: 1 }, title: "الضعف والنصف", page: "12",
+      learn: [{ say: ["أَرْبَعَة، زَائِد أَرْبَعَة، يُسَاوِي ثَمَانِيَة. ثَمَانِيَةٌ هِيَ ضِعْفُ أَرْبَعَة."], scene: { k: "twin", n: 4, eq: "4 + 4 = 8" } }, { say: ["نِصْفُ ثَمَانِيَةٍ هُوَ أَرْبَعَة."], scene: { k: "share", n: 8, done: 1 } }],
       gen: { 1: () => [qDbl(5), qHalf(5), qDbl(6), qHalf(6), qDbl(5)], 2: () => [qDbl(10, 1), qHalf(6), qDblM(10), qDbl(10, 1), qHalf(8)], 3: () => [qHalf(10, 1), qDbl(10, 1), qHalf(10, 1), qDblM(10), qHalf(10, 1)] },
       dx: { med: () => qDbl(10, 1), easy: () => qDbl(5) } },
   ],

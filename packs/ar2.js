@@ -51,10 +51,10 @@ const TXT = {
       ["ذَهَبَتْ دُعَاءُ إِلَى الْمَحَلِّ الْكَبِيرِ مَعَ أُمِّهَا. رَأَتْ دُمْيَةً جَمِيلَةً، ثُمَّ قَالَتْ: «لَنْ أَشْتَرِيَهَا، فَهِيَ لَيْسَتْ فِي الْقَائِمَةِ». دَفَعَتِ الْأُمُّ الثَّمَنَ، وَشَكَرَتْ دُعَاءُ الْبَائِعَ.", [["مَاذَا رَأَتْ دُعَاءُ فِي الْمَحَلِّ؟", "دُمْيَةً", "دَرَّاجَةً", "كُرَةً"], ["لِمَاذَا لَمْ تَشْتَرِ دُعَاءُ الدُّمْيَةَ؟", "لِأَنَّهَا لَيْسَتْ فِي الْقَائِمَةِ", "لِأَنَّهَا قَدِيمَةٌ", "لِأَنَّ الْمَحَلَّ مُغْلَقٌ"], ["مَنْ دَفَعَ الثَّمَنَ؟", "الْأُمُّ", "دُعَاءُ", "الْبَائِعُ"]]]] },
 };
 const ask = ([text, qs], q) => pick(INS.read, T(q[1]), q.slice(2).map(T), { scene: { k: "text", x: text, q: q[0] }, col: 1 });
-const reading = (n, title, icon, page, learn) => ({
+const reading = (n, title, icon, page, learn, TX = TXT) => ({
   id: `t${n}`, icon: { i: icon }, title, page, learn,
-  gen: { 1: () => some(TXT[n].e, 6).map((t) => ask(t, t[1][0])), 2: () => shuf(TXT[n].m).flatMap((t) => t[1].map((q) => ask(t, q))), 3: () => shuf(TXT[n].h).flatMap((t) => t[1].map((q) => ask(t, q))) },
-  dx: { med: () => { const t = one(TXT[n].m); return ask(t, one(t[1])); }, easy: () => { const t = one(TXT[n].e); return ask(t, t[1][0]); } },
+  gen: { 1: () => some(TX[n].e, 6).map((t) => ask(t, t[1][0])), 2: () => shuf(TX[n].m).flatMap((t) => t[1].map((q) => ask(t, q))), 3: () => shuf(TX[n].h).flatMap((t) => t[1].map((q) => ask(t, q))) },
+  dx: { med: () => { const t = one(TX[n].m); return ask(t, one(t[1])); }, easy: () => { const t = one(TX[n].e); return ask(t, t[1][0]); } },
 });
 
 // ---------- fill-in banks: [sentence with ……, right, wrong…] ----------
@@ -133,50 +133,52 @@ const qBuild = ([i, seg, w]) => order("نُرَتِّبُ الْحُرُوفَ �
 
 const say = (text, items) => ({ say: [text], scene: { k: "lines", a: items } });
 
+export { INS, T, fill, correct, take, V, PRON, qHearW, qBuild, qSpell, say, reading };
+
 export default {
-  id: "ar2", year: 2, subject: "arabic", title: "اللغة العربية", book: "لغتي بِيُسْر",
+  id: "ar2", year: 2, term: 1, subject: "arabic", title: "اللغة العربية", book: "لغتي بِيُسْر",
   lessons: [
-    reading(1, "أقرأ وأفهم: الحياة المدرسية", "School", "4–6", [say("نَقْرَأُ النَّصَّ بِهُدُوء، ثُمَّ نَبْحَثُ فِيهِ عَنِ الْجَوَاب.", ["أَقْرَأُ النَّصَّ كُلَّهُ.", "أَقْرَأُ السُّؤَالَ.", "أَعُودُ إِلَى النَّصِّ لِأَجِدَ الْجَوَابَ."])]),
-    { id: "sg1", icon: { i: "Speech balloon" }, title: "صباحًا ومساءً، عندي ولي، أين ومتى وكم", page: "4–6",
+    reading(1, "أقرأ وأفهم: الحياة المدرسية", "School", "3–5", [say("نَقْرَأُ النَّصَّ بِهُدُوء، ثُمَّ نَبْحَثُ فِيهِ عَنِ الْجَوَاب.", ["أَقْرَأُ النَّصَّ كُلَّهُ.", "أَقْرَأُ السُّؤَالَ.", "أَعُودُ إِلَى النَّصِّ لِأَجِدَ الْجَوَابَ."])]),
+    { id: "sg1", icon: { i: "Speech balloon" }, title: "صباحًا ومساءً، عندي ولي، أين ومتى وكم", page: "3–5",
       learn: [say("أَيْنَ لِلْمَكَان، وَمَتَى لِلزَّمَان، وَكَمْ لِلْعَدَد.", ["أَيْنَ؟ ← لِلْمَكَانِ", "مَتَى؟ ← لِلزَّمَانِ", "كَمْ؟ ← لِلْعَدَدِ"])],
       gen: { 1: () => take(SIGH1[1], 6), 2: () => take(SIGH1[2], 6), 3: () => [match("نَصِلُ كُلَّ سُؤَالٍ بِجَوَابِه.", some(QA1, 3).map((p) => p.map(T))), ...take(SIGH1[2], 3), match("نَصِلُ كُلَّ سُؤَالٍ بِجَوَابِه.", some(QA1, 4).map((p) => p.map(T)))] },
       dx: { med: () => fill(one(SIGH1[2])), easy: () => fill(one(SIGH1[1])) } },
-    { id: "nom", icon: { i: "Puzzle piece" }, title: "الجملة الاسمية", page: "4–5، 7",
+    { id: "nom", icon: { i: "Puzzle piece" }, title: "الجملة الاسمية", page: "3–4، 6",
       learn: [say("الْجُمْلَةُ الِاسْمِيَّةُ تَبْدَأُ بِاسْم. فِيهَا مُبْتَدَأٌ وَخَبَر.", ["الْقِسْمُ نَظِيفٌ.", "الْقِسْمُ: مُبْتَدَأٌ", "نَظِيفٌ: خَبَرٌ"])],
       gen: { 1: () => some(NOM, 6).map(qNom), 2: () => [qNomMatch(), ...some(NOM, 4).map((e) => correct([`${e[0]} ${e[1]}.`, `${e[0]} ${e[2]}.`])), qNomMatch()], 3: () => { const s = some(NOM, 3); return [qKind(), pick("مَا الْخَبَر؟", T(s[0][1]), [T(s[0][0])], { scene: { k: "fill", x: `${s[0][0]} ${s[0][1]}.` } }), qNomMatch(1), pick("مَا الْمُبْتَدَأ؟", T(s[1][0]), [T(s[1][1])], { scene: { k: "fill", x: `${s[1][0]} ${s[1][1]}.` } }), qKind()]; } },
       dx: { med: () => { const e = one(NOM); return correct([`${e[0]} ${e[1]}.`, `${e[0]} ${e[2]}.`]); }, easy: () => qNom(one(NOM)) } },
-    { id: "pst", icon: { i: "Gear" }, title: "الماضي مع ضمائر المخاطَب", page: "4–6",
+    { id: "pst", icon: { i: "Gear" }, title: "الماضي مع ضمائر المخاطَب", page: "3–5",
       learn: [say("أَنْتَ كَتَبْتَ. أَنْتِ كَتَبْتِ. أَنْتُمْ كَتَبْتُمْ.", ["أَنْتَ كَتَبْتَ", "أَنْتِ كَتَبْتِ", "أَنْتُمَا كَتَبْتُمَا", "أَنْتُمْ كَتَبْتُمْ", "أَنْتُنَّ كَتَبْتُنَّ"])],
       gen: { 1: () => [1, 2, 3, 4, 5, 6].map((i) => qConj(i % 2 ? ["anta", "anti"] : ["anta", "antum"], 1, 2)), 2: () => [qConj(ADDR, 1), qPron(ADDR, 1), qConjMatch(ADDR, 1), qConj(ADDR, 1), qPron(ADDR, 1), qConj(ADDR, 1)], 3: () => [qConj(ADDR, 1, 4), qConjMatch(ADDR, 1), qPron(ADDR, 1, 4), qConj(ADDR, 1, 4), qConjMatch(ADDR, 1)] },
       dx: { med: () => qConj(ADDR, 1), easy: () => qConj(["anta", "anti"], 1, 2) } },
-    reading(2, "أقرأ وأفهم: العائلة", "House with garden", "8–10", [say("نَقْرَأُ النَّصَّ بِهُدُوء، ثُمَّ نَبْحَثُ فِيهِ عَنِ الْجَوَاب.", ["مَنْ؟ ← أَبْحَثُ عَنْ شَخْصٍ", "أَيْنَ؟ ← أَبْحَثُ عَنْ مَكَانٍ", "مَتَى؟ ← أَبْحَثُ عَنْ زَمَانٍ"])]),
-    { id: "ask", icon: { i: "Red question mark" }, title: "من وما وهل، هذا وهذه وذلك وتلك", page: "8، 10",
+    reading(2, "أقرأ وأفهم: العائلة", "House with garden", "7–9", [say("نَقْرَأُ النَّصَّ بِهُدُوء، ثُمَّ نَبْحَثُ فِيهِ عَنِ الْجَوَاب.", ["مَنْ؟ ← أَبْحَثُ عَنْ شَخْصٍ", "أَيْنَ؟ ← أَبْحَثُ عَنْ مَكَانٍ", "مَتَى؟ ← أَبْحَثُ عَنْ زَمَانٍ"])]),
+    { id: "ask", icon: { i: "Red question mark" }, title: "من وما وهل، هذا وهذه وذلك وتلك", page: "7، 9",
       learn: [say("هٰذَا لِلْمُذَكَّر، وَهٰذِهِ لِلْمُؤَنَّث. ذٰلِكَ وَتِلْكَ لِلْبَعِيد.", ["هٰذَا بَيْتٌ. هٰذِهِ شَجَرَةٌ.", "ذٰلِكَ جَبَلٌ. تِلْكَ سَاحَةٌ."])],
       gen: { 1: () => [qDem(), qDem(), qDem(), qDem(), qDem(), qDem()], 2: () => { const a = some(ASK, 4), d = some(DEM2, 2); return [fill(a[0]), fill(d[0]), fill(a[1]), fill(a[2]), fill(d[1]), fill(a[3])]; }, 3: () => { const a = some(ASK, 2), d = some(DEM2, 2); return [qDemSort(), fill(d[0]), fill(a[0]), qDemSort(), fill(d[1]), fill(a[1])]; } },
       dx: { med: () => fill(one([...ASK, ...DEM2])), easy: qDem } },
-    { id: "vso", icon: { i: "Writing hand" }, title: "الجملة الفعلية والمفعول به", page: "8، 10–11",
+    { id: "vso", icon: { i: "Writing hand" }, title: "الجملة الفعلية والمفعول به", page: "7، 9–10",
       learn: [say("رَفَعَ أَبِي الْعَلَمَ. رَفَعَ فِعْل، أَبِي فَاعِل، الْعَلَمَ مَفْعُولٌ بِه.", ["رَفَعَ: فِعْلٌ", "أَبِي: فَاعِلٌ", "الْعَلَمَ: مَفْعُولٌ بِهِ"])],
       gen: { 1: () => take(OBJ, 6), 2: () => { const s = some(VSO, 3); return [qVSO(s[0]), qPart(0), qVSO(s[1]), qPart(1), qVSO(s[2]), qPart(0)]; }, 3: () => { const s = some(VSO, 2); return [qPart(2), qKind(), qPart(2), qVSO(s[0]), qPart(1), qKind()]; } },
       dx: { med: () => qVSO(one(VSO)), easy: () => fill(one(OBJ)) } },
-    { id: "me", icon: { i: "Raising hands" }, title: "أنا ونحن في الماضي والمضارع", page: "8–9",
+    { id: "me", icon: { i: "Raising hands" }, title: "أنا ونحن في الماضي والمضارع", page: "7–8",
       learn: [say("أَنَا كَتَبْتُ، وَنَحْنُ كَتَبْنَا. أَنَا أَكْتُبُ، وَنَحْنُ نَكْتُبُ.", ["الْمَاضِي: أَنَا كَتَبْتُ، نَحْنُ كَتَبْنَا", "الْمُضَارِعُ: أَنَا أَكْتُبُ، نَحْنُ نَكْتُبُ"])],
       gen: { 1: () => [qConj(ME, 1, 2), qConj(ME, 0, 2), qPron(ME, 1, 2), qPron(ME, 0, 2), qConj(ME, 1, 2), qConj(ME, 0, 2)], 2: () => [qConj([...ME, "anta"], 1), qConj([...ME, "anta"], 0), qTense(), qPron([...ME, "anti"], 1), qPron([...ME, "anti"], 0), qConj([...ME, "anta"], 0)], 3: () => [qTense(), qConj([...ME, "anta", "anti"], 1, 4), qConjMatch([...ME, "antum"], 0), qConjMatch([...ME, "anti"], 1), qTense()] },
       dx: { med: () => qConj([...ME, "anta"], R(0, 1)), easy: () => qConj(ME, R(0, 1), 2) } },
-    reading(3, "أقرأ وأفهم: الحيّ والقرية", "Houses", "12–14", [say("نَقْرَأُ النَّصَّ بِهُدُوء، ثُمَّ نَبْحَثُ فِيهِ عَنِ الْجَوَاب.", ["كَيْفَ؟ ← أَبْحَثُ عَنِ الْحَالِ", "كَمْ؟ ← أَبْحَثُ عَنِ الْعَدَدِ", "لِمَاذَا؟ ← أَبْحَثُ عَنِ السَّبَبِ"])]),
-    { id: "sg3", icon: { i: "Spiral calendar" }, title: "بالأمس وغدًا، القليل والكثير، ليس ولن", page: "9، 12–14",
+    reading(3, "أقرأ وأفهم: الحيّ والقرية", "Houses", "11–13", [say("نَقْرَأُ النَّصَّ بِهُدُوء، ثُمَّ نَبْحَثُ فِيهِ عَنِ الْجَوَاب.", ["كَيْفَ؟ ← أَبْحَثُ عَنِ الْحَالِ", "كَمْ؟ ← أَبْحَثُ عَنِ الْعَدَدِ", "لِمَاذَا؟ ← أَبْحَثُ عَنِ السَّبَبِ"])]),
+    { id: "sg3", icon: { i: "Spiral calendar" }, title: "بالأمس وغدًا، القليل والكثير، ليس ولن", page: "8، 11–13",
       learn: [say("بِالْأَمْسِ لِمَا مَضَى، وَغَدًا لِمَا سَيَأْتِي.", ["بِالْأَمْسِ زُرْتُ جَدِّي.", "الْيَوْمَ أَدْرُسُ.", "غَدًا سَأَلْعَبُ."])],
       gen: { 1: () => { const t = some(TIME, 4); return [fill(t[0]), qMany(), fill(t[1]), fill(t[2]), qMany(), fill(t[3])]; }, 2: () => { const t = some(TIME, 2), n = some(NEG, 3); return [qTimeOrder(), fill(n[0]), fill(t[0]), fill(n[1]), fill(t[1]), fill(n[2])]; }, 3: () => { const n = some(NEG, 4), t = some(TIME, 2); return [fill(n[0]), fill(t[0]), fill(n[1]), fill(n[2]), fill(t[1]), fill(n[3])]; } },
       dx: { med: () => fill(one(NEG)), easy: () => fill(one(TIME)) } },
-    { id: "prs", icon: { i: "Gear" }, title: "المضارع مع ضمائر المخاطَب", page: "12–14",
+    { id: "prs", icon: { i: "Gear" }, title: "المضارع مع ضمائر المخاطَب", page: "11–13",
       learn: [say("أَنْتَ تَكْتُبُ. أَنْتِ تَكْتُبِينَ. أَنْتُمْ تَكْتُبُونَ.", ["أَنْتَ تَكْتُبُ", "أَنْتِ تَكْتُبِينَ", "أَنْتُمَا تَكْتُبَانِ", "أَنْتُمْ تَكْتُبُونَ", "أَنْتُنَّ تَكْتُبْنَ"])],
       gen: { 1: () => [1, 2, 3, 4, 5, 6].map((i) => qConj(i % 2 ? ["anta", "anti"] : ["anta", "antum"], 0, 2)), 2: () => [qConj(ADDR, 0), qPron(ADDR, 0), qConjMatch(ADDR, 0), qConj(ADDR, 0), qPron(ADDR, 0), qConj(ADDR, 0)], 3: () => [qConj(ADDR, 0, 4), qConjMatch(ADDR, 0), qPron(ADDR, 0, 4), qConj(ADDR, 0, 4), qConjMatch(ADDR, 0)] },
       dx: { med: () => qConj(ADDR, 0), easy: () => qConj(["anta", "anti"], 0, 2) } },
-    { id: "shb", icon: { i: "Round pushpin" }, title: "الخبر شبه الجملة: أين هو؟", page: "12–13",
+    { id: "shb", icon: { i: "Round pushpin" }, title: "الخبر شبه الجملة: أين هو؟", page: "11–12",
       learn: [say("السَّمَكَةُ فِي الْمَاء. الْخَبَرُ يُجِيبُ عَنْ: أَيْنَ؟", ["السَّمَكَةُ فِي الْمَاءِ.", "أَيْنَ السَّمَكَةُ؟ ← فِي الْمَاءِ"])],
       gen: { 1: () => some(SHB, 6).map(qShb), 2: () => { const p = some(PREP, 4), o = some(SHBO, 2); return [fill(p[0]), qShbo(o[0]), fill(p[1]), fill(p[2]), qShbo(o[1]), fill(p[3])]; }, 3: () => { const q = some(SHBQ, 3), o = some(SHBO, 2); return [qShbq(q[0]), qShbo(o[0]), qShbq(q[1]), qShbo(o[1]), qShbq(q[2])]; } },
       dx: { med: () => fill(one(PREP)), easy: () => qShb(one(SHB)) } },
-    { id: "spl", icon: { i: "Pencil" }, title: "الإملاء: مراجعة الحروف", page: "4–14",
-      learn: [say("نَسْتَمِعُ إِلَى الصَّوْت جَيِّدًا، ثُمَّ نَكْتُب.", ["س ≠ ص", "ت ≠ ط", "ق ≠ ك", "ح ≠ هـ"])],
+    { id: "spl", icon: { i: "Pencil" }, title: "الإملاء: مراجعة الحروف", page: "3–13",
+      learn: [say("نَسْتَمِعُ جَيِّدًا إِلَى الصَّوْت، ثُمَّ نَكْتُب.", ["س ≠ ص", "ت ≠ ط", "ق ≠ ك", "ح ≠ هـ"])],
       gen: { 1: () => some(SPELL, 6).map(qSpell), 2: () => some(WRITE, 6).map(qHearW), 3: () => { const b = some(BUILD, 3), w = some(WRITE, 2); return [qBuild(b[0]), qHearW(w[0]), qBuild(b[1]), qHearW(w[1]), qBuild(b[2])]; } },
       dx: { med: () => qHearW(one(WRITE)), easy: () => qSpell(one(SPELL)) } },
   ],

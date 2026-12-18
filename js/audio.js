@@ -17,6 +17,8 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) stop(
 const bins = new Map();
 /** A bin holds many clips in one file: few requests on a weak connection, and simple to keep offline. */
 export function bin(i) { if (!bins.has(i)) { const p = fetch(BINS[i]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); bins.set(i, p); p.catch(() => bins.delete(i)); } return bins.get(i); }
+/** Fetch a subject's voices early, so the first question is not silent. */
+export const packBin = (id) => { const i = BINS.findIndex((b) => b.includes(`/${id}-`)); if (i >= 0) bin(i).catch(() => {}); };
 async function load(k) {
   if (bufs.has(k)) return bufs.get(k);
   const [b, off, len] = AUDIO[k], p = bin(b).then((a) => new Promise((ok, no) => ctx.decodeAudioData(a.slice(off, off + len), ok, no)));
@@ -28,14 +30,15 @@ export function stop() { token++; if (cur) { try { cur.stop(); } catch (e) {} cu
 
 /** Play one or several items, one after the other. "@ok-01" = the teacher's clip; any other text = the matching voice file. */
 export async function say(items, gap = 180) {
-  stop(); if (muted || !ctx) return; const my = token;
+  stop(); if (muted || !ctx) return; const my = token, rest = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  if (ctx.state !== "running") { await Promise.race([ctx.resume().catch(() => {}), rest(500)]); if (my !== token || ctx.state !== "running") return; } // the phone paused the sound: never leave the child waiting
   for (const it of [].concat(items).filter(Boolean)) {
     const u = url(it); if (!u) continue;
     let b; try { b = await load(u); } catch (e) { continue; }
     if (my !== token) return;
-    await new Promise((ok) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.onended = ok; cur = s; s.start(); });
+    await new Promise((ok) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.onended = ok; cur = s; s.start(); setTimeout(ok, b.duration * 1000 + 500); });
     if (my !== token) return;
-    await new Promise((ok) => setTimeout(ok, gap)); if (my !== token) return;
+    await rest(gap); if (my !== token) return;
   }
 }
 export const preload = (items) => { if (ctx && !muted) [].concat(items).filter(Boolean).forEach((i) => { const u = url(i); if (u) load(u).catch(() => {}); }); };
